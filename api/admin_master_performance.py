@@ -1,7 +1,7 @@
 from collections import defaultdict
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from api.auth.dependency import require_super_admin
@@ -206,6 +206,18 @@ class TerminalAccountReplacement(BaseModel):
     new_account_number: str = Field(min_length=5, max_length=32, pattern=r"^[0-9]+$")
     expected_current_account_number: str = Field(min_length=5, max_length=32, pattern=r"^[0-9]+$")
     confirm: bool = False
+
+
+@router.get("/external-records")
+def external_performance_records(response: Response, _admin=Depends(require_super_admin)):
+    response.headers["Cache-Control"] = "private, no-store"
+    return {
+        "records": [
+            {"name": "FX Blue", "url": "https://www.fxblue.com/users/Kunkuni"},
+            {"name": "Myfxbook", "url": "https://www.myfxbook.com/members/Kunkuni/betheltradingtech/12094181"},
+        ],
+        "disclosure": "Results are based on simulated trading and do not represent live investor returns.",
+    }
 
 
 @router.get("/terminals")
