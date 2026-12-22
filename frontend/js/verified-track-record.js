@@ -169,7 +169,7 @@
   // Cap delays to avoid browser timer overflow and recheck after sleep.
   function monthBoundaryDelay(now){
     const next=Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1);
-    return Math.max(1,Math.min(next-now.getTime(),86400000));
+    return Math.max(1,Math.min(next-now.getTime(),24*60*60*1000));
   }
   let boundaryTimer;
   let observedPeriod=new Date().toISOString().slice(0,7);
