@@ -26,3 +26,21 @@ test("subsequent years and empty verified history",()=>{
  assert.equal(rows[0][0],"2026");assert.equal(rows[0][12],"0.00%");assert.equal(rows[1][0],"2028");
  assert.equal(rowsAt("2029-01-01T00:00:00Z",[],[])[0][0],"2029");
 });
+
+test("month-end scheduler targets UTC midnight and handles long delays",()=>{
+ const start=source.indexOf("  function monthBoundaryDelay("),end=source.indexOf("  let boundaryTimer;",start);
+ const delay=vm.runInNewContext(source.slice(start,end)+"\nmonthBoundaryDelay",{Date});
+ assert.equal(delay(new Date("2026-12-31T23:59:59.999Z")),1);
+ assert.equal(delay(new Date("2027-01-01T00:00:00Z")),86400000);
+ assert.equal(delay(new Date("2027-01-31T23:59:59Z")),1000);
+ assert.equal(delay(new Date("2028-02-29T23:59:59Z")),1000);
+});
+test("boundary callback refreshes once at midnight, never before",()=>{
+ const start=source.indexOf("  function monthBoundaryDelay("),end=source.indexOf("  buildUnifiedDisplay();",start);
+ let now="2026-12-31T23:59:59Z",calls=0,callback,wait;
+ const context={Date:class extends Date{constructor(){super(now)}},loadReturns:()=>calls++,clearTimeout:()=>{},setTimeout:(fn,ms)=>{callback=fn;wait=ms;return 1}};
+ vm.runInNewContext(source.slice(start,end)+"\nscheduleMonthBoundary()",context);
+ assert.equal(calls,0);assert.equal(wait,1000);
+ now="2027-01-01T00:00:00Z";callback();assert.equal(calls,1);
+ callback();assert.equal(calls,1);
+});
