@@ -133,19 +133,18 @@
     const container=document.getElementById("track-monthly");if(!container)return;
     const now=new Date(),currentPeriod=`${now.getUTCFullYear()}-${String(now.getUTCMonth()+1).padStart(2,"0")}`;
     const valid=(Array.isArray(rows)?rows:[])
-      .filter(r=>/^\d{4}-\d{2}$/.test(String(r.period||""))&&Number.isFinite(Number(r.return_percent)))
+      .filter(r=>/^\d{4}-\d{2}$/.test(String(r.period||""))&&r.return_percent!=null&&r.return_percent!==""&&Number.isFinite(Number(r.return_percent)))
       .filter(r=>String(r.period)<currentPeriod)
       .sort((a,b)=>String(a.period).localeCompare(String(b.period)));
-    if(!valid.length){container.innerHTML='<span class="track-history-label">Finalized monthly return history is not yet available for the selected report.</span>';container.hidden=false;return}
     const months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-    const years=[...new Set(valid.map(r=>String(r.period).slice(0,4)))].sort();
+    const years=[...new Set([...valid.map(r=>String(r.period).slice(0,4)),currentPeriod.slice(0,4)])].sort();
     const byMonth=new Map(valid.map(r=>[String(r.period),Number(r.return_percent)]));
     const byYear=new Map((Array.isArray(yearlyRows)?yearlyRows:[]).filter(r=>/^\d{4}$/.test(String(r.period||""))&&Number.isFinite(Number(r.return_percent))).map(r=>[String(r.period),Number(r.return_percent)]));
     const table=document.createElement("table");table.className="track-table";
     const thead=document.createElement("thead"),headerRow=document.createElement("tr");["Year",...months,"Year / YTD"].forEach(label=>{const th=document.createElement("th");th.textContent=label;headerRow.appendChild(th)});thead.appendChild(headerRow);table.appendChild(thead);
     const tbody=document.createElement("tbody");
-    years.forEach(year=>{const tr=document.createElement("tr"),yearCell=document.createElement("td");yearCell.textContent=year;tr.appendChild(yearCell);for(let month=1;month<=12;month+=1){const key=`${year}-${String(month).padStart(2,"0")}`,value=byMonth.get(key),td=document.createElement("td");if(Number.isFinite(value)){td.textContent=fmtSignedPercent(value);td.className=value>0?"track-positive":value<0?"track-negative":"track-neutral"}else{td.textContent="—";td.className="track-neutral"}tr.appendChild(td)}const annual=byYear.get(year),total=document.createElement("td");total.textContent=Number.isFinite(annual)?fmtSignedPercent(annual):"—";total.className=annual>0?"track-positive":annual<0?"track-negative":"track-neutral";tr.appendChild(total);tbody.appendChild(tr)});
-    table.appendChild(tbody);container.replaceChildren(table);const note=document.createElement("div");note.className="track-history-label";note.style.marginTop=".65rem";note.textContent="Finalized monthly returns only. Year/YTD updates after each completed month is added.";container.appendChild(note);container.hidden=false;
+    years.forEach(year=>{const tr=document.createElement("tr"),yearCell=document.createElement("td");yearCell.textContent=year;tr.appendChild(yearCell);for(let month=1;month<=12;month+=1){const key=`${year}-${String(month).padStart(2,"0")}`,value=byMonth.get(key),td=document.createElement("td");if(Number.isFinite(value)){td.textContent=fmtSignedPercent(value);td.className=value>0?"track-positive":value<0?"track-negative":"track-neutral"}else{td.textContent="—";td.className="track-neutral"}tr.appendChild(td)}const annual=valid.some(r=>String(r.period).startsWith(`${year}-`))?byYear.get(year):undefined,total=document.createElement("td");total.textContent=Number.isFinite(annual)?fmtSignedPercent(annual):"—";total.className=annual>0?"track-positive":annual<0?"track-negative":"track-neutral";tr.appendChild(total);tbody.appendChild(tr)});
+    table.appendChild(tbody);container.replaceChildren(table);const note=document.createElement("div");note.className="track-history-label";note.style.marginTop=".65rem";note.textContent="Finalized monthly returns only. Year/YTD updates after each completed month is added. A new UTC calendar year starts with blank returns.";container.appendChild(note);container.hidden=false;
   }
 
   async function fetchSummary(){const response=await fetch(`${API}/performance/public-summary?ts=${Date.now()}`,{cache:"no-store",headers:{Accept:"application/json"}});if(!response.ok)throw new Error("summary unavailable");const data=await response.json();if(!data.available)throw new Error("return history unavailable");return data}

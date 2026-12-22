@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "frontend/js/verified-track-record.js"
+      - "tests/test_public_year_rollover.cjs"
       - "api/services/master_account.py"
       - "api/routes/performance/router.py"
       - "scripts/check_public_track_record_contract.py"
@@ -12,6 +13,7 @@ on:
     branches: [main, "fix/**", "feature/**"]
     paths:
       - "frontend/js/verified-track-record.js"
+      - "tests/test_public_year_rollover.cjs"
       - "api/services/master_account.py"
       - "api/routes/performance/router.py"
       - "scripts/check_public_track_record_contract.py"
@@ -35,3 +37,6 @@ jobs:
           node-version: "22"
       - name: Check public renderer syntax
         run: node --check frontend/js/verified-track-record.js
+
+      - name: Test annual UTC rollover
+        run: node --test tests/test_public_year_rollover.cjs
