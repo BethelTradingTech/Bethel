@@ -2,7 +2,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, HTTPException
 
 from api.auth.dependency import require_admin
 from api.admin.linkedin_routes import router as linkedin_router
@@ -77,6 +77,7 @@ DEFAULT_SETTINGS = {
             "show_live_telemetry": True,
             "show_starting_balance": True,
             "show_monthly_yearly_returns": True,
+            "show_annual_rollover": False,
             "show_reviews": True,
             "show_contact": True,
             "show_contact_form": True,
@@ -152,8 +153,18 @@ def get_settings(_: dict = Depends(require_admin)):
 
 
 @router.put("/settings/website")
-def update_website(payload: dict[str, Any], _: dict = Depends(require_admin)):
+def update_website(payload: dict[str, Any], admin: dict = Depends(require_admin)):
     settings = read_settings()
+    controls = payload.get("public_controls", {})
+    if not isinstance(controls, dict):
+        raise HTTPException(422, "Invalid public controls")
+    if "show_annual_rollover" in controls:
+        if type(controls["show_annual_rollover"]) is not bool:
+            raise HTTPException(422, "Annual rollover must be boolean")
+        if admin.get("role") != "super_admin":
+            if controls["show_annual_rollover"] != settings["website"]["public_controls"].get("show_annual_rollover", False):
+                raise HTTPException(403, "Super Admin access required")
+            controls.pop("show_annual_rollover")
     _deep_merge(settings["website"], payload)
     write_settings(settings)
     return {"status": "success", "website": settings["website"]}
