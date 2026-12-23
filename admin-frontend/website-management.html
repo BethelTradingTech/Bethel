@@ -76,7 +76,7 @@ body{background:#0b0f19;color:#f3f4f6;font-family:Inter,system-ui,sans-serif;mar
     </section>
 
     <section class="panel">
-      <h2>Live display and returns</h2>
+      <h2>Live display and returns</h2><p>Third-party records are private unless enabled above. Annual returns remain provisional until the UTC year boundary.</p><p>Private third-party links are available through the protected preview.</p><button type="button" id="rollover-preview">Load private annual preview</button><pre id="rollover-result" style="white-space:pre-wrap"></pre>
       <div class="grid">
         <label class="field wide"><span>Live section title</span><input name="live_title"></label>
         <label class="field wide"><span>Live section description</span><textarea name="live_description"></textarea></label>
@@ -122,7 +122,7 @@ body{background:#0b0f19;color:#f3f4f6;font-family:Inter,system-ui,sans-serif;mar
 <script>
 if(typeof requireAuthentication==="function"&&!requireAuthentication()){throw new Error("Authentication required")}
 const visibilityFields=[
- ["site_enabled","Public site enabled"],["show_navigation","Navigation"],["show_hero","Hero"],["show_about","About"],["show_services","Services"],["show_live_broadcast","Live broadcast"],["show_live_telemetry","Read-only telemetry"],["show_starting_balance","Starting balance metric"],["show_monthly_yearly_returns","Monthly/yearly returns"],["show_reviews","Visitor reviews"],["show_contact","Contact section"],["show_contact_form","Contact form"],["show_social_links","Social channels"],["show_footer","Footer/disclosure"],["show_request_access","Request access buttons"],["show_performance_cta","Performance CTA"],["show_partner_cta","Partner CTA"],["show_ai_assistant","Ask Bethel AI assistant"]
+ ["site_enabled","Public site enabled"],["show_navigation","Navigation"],["show_hero","Hero"],["show_about","About"],["show_services","Services"],["show_live_broadcast","Live broadcast"],["show_live_telemetry","Read-only telemetry"],["show_starting_balance","Starting balance metric"],["show_monthly_yearly_returns","Monthly/yearly returns"],["show_annual_rollover","Annual rollover publication"],["show_myfxbook","Myfxbook performance"],["show_fxblue","FX Blue performance"],["show_reviews","Visitor reviews"],["show_contact","Contact section"],["show_contact_form","Contact form"],["show_social_links","Social channels"],["show_footer","Footer/disclosure"],["show_request_access","Request access buttons"],["show_performance_cta","Performance CTA"],["show_partner_cta","Partner CTA"],["show_ai_assistant","Ask Bethel AI assistant"]
 ];
 const form=document.getElementById("site-form"),statusEl=document.getElementById("status"),toggles=document.getElementById("visibility-controls"),privacyInput=form.elements.privacy_policy_url,privacyLink=document.getElementById("open-privacy-policy");
 visibilityFields.forEach(([name,label])=>{const row=document.createElement("label");row.className="toggle";row.innerHTML=`<input type="checkbox" name="${name}"><span>${label}</span>`;toggles.appendChild(row)});
@@ -132,6 +132,7 @@ function fill(data){const website=data.website||{};const controls=website.public
 async function load(){try{setStatus("Loading…");const data=await apiGet("/admin/control/settings");fill(data);setStatus("Current public settings loaded") }catch(e){setStatus(e.message||"Unable to load settings",true)}}
 form.addEventListener("submit",async e=>{e.preventDefault();const website={public_controls:{}};[...form.elements].forEach(el=>{if(!el.name)return;if(el.type==="checkbox")website.public_controls[el.name]=el.checked;else website[el.name]=el.value});try{setStatus("Saving…");await apiPut("/admin/control/settings/website",website);refreshPrivacyLink();setStatus("Saved. Public website will use these settings on its next refresh.")}catch(err){setStatus(err.message||"Unable to save settings",true)}});
 privacyInput.addEventListener("input",refreshPrivacyLink);
+document.getElementById("rollover-preview").onclick=async()=>{const out=document.getElementById("rollover-result");try{const d=await apiGet("/performance/annual-rollover-preview");out.textContent=JSON.stringify(d,null,2)}catch(e){out.textContent=e.message||"Preview unavailable"}};
 document.getElementById("reload").onclick=load;load();
 </script>
 </body>

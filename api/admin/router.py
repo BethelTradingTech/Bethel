@@ -2,7 +2,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, HTTPException
 
 from api.auth.dependency import require_admin
 from api.admin.linkedin_routes import router as linkedin_router
@@ -77,6 +77,9 @@ DEFAULT_SETTINGS = {
             "show_live_telemetry": True,
             "show_starting_balance": True,
             "show_monthly_yearly_returns": True,
+            "show_annual_rollover": False,
+            "show_myfxbook": False,
+            "show_fxblue": False,
             "show_reviews": True,
             "show_contact": True,
             "show_contact_form": True,
@@ -152,8 +155,23 @@ def get_settings(_: dict = Depends(require_admin)):
 
 
 @router.put("/settings/website")
-def update_website(payload: dict[str, Any], _: dict = Depends(require_admin)):
+def update_website(payload: dict[str, Any], admin: dict = Depends(require_admin)):
     settings = read_settings()
+    controls = payload.get("public_controls", {})
+    if not isinstance(controls, dict):
+        raise HTTPException(422, "Invalid public controls")
+    for key in ("show_annual_rollover", "show_myfxbook", "show_fxblue"):
+        if key not in controls:
+            continue
+        if type(controls[key]) is not bool:
+            raise HTTPException(422, "Publication control must be boolean")
+        if admin.get("role") != "super_admin":
+            if controls[key] != settings["website"]["public_controls"].get(key, False):
+                raise HTTPException(403, "Super Admin access required")
+            controls.pop(key)
+    for key in ("myfxbook_url", "fxblue_url"):
+        if key in payload and admin.get("role") != "super_admin":
+            raise HTTPException(403, "Super Admin access required")
     _deep_merge(settings["website"], payload)
     write_settings(settings)
     return {"status": "success", "website": settings["website"]}
@@ -195,6 +213,10 @@ def admin_health(request: Request, admin: dict = Depends(require_admin)):
 @router.get("/public-settings")
 def public_settings():
     settings = read_settings()
+    website = settings["website"]
+    for provider in ("myfxbook", "fxblue"):
+        if website["public_controls"].get("show_" + provider) is not True:
+            website.pop(provider + "_url", None)
     return {
         "website": settings["website"],
         "system": {
