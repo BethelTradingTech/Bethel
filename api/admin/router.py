@@ -78,6 +78,8 @@ DEFAULT_SETTINGS = {
             "show_starting_balance": True,
             "show_monthly_yearly_returns": True,
             "show_annual_rollover": False,
+            "show_myfxbook": False,
+            "show_fxblue": False,
             "show_reviews": True,
             "show_contact": True,
             "show_contact_form": True,
@@ -158,13 +160,18 @@ def update_website(payload: dict[str, Any], admin: dict = Depends(require_admin)
     controls = payload.get("public_controls", {})
     if not isinstance(controls, dict):
         raise HTTPException(422, "Invalid public controls")
-    if "show_annual_rollover" in controls:
-        if type(controls["show_annual_rollover"]) is not bool:
-            raise HTTPException(422, "Annual rollover must be boolean")
+    for key in ("show_annual_rollover", "show_myfxbook", "show_fxblue"):
+        if key not in controls:
+            continue
+        if type(controls[key]) is not bool:
+            raise HTTPException(422, "Publication control must be boolean")
         if admin.get("role") != "super_admin":
-            if controls["show_annual_rollover"] != settings["website"]["public_controls"].get("show_annual_rollover", False):
+            if controls[key] != settings["website"]["public_controls"].get(key, False):
                 raise HTTPException(403, "Super Admin access required")
-            controls.pop("show_annual_rollover")
+            controls.pop(key)
+    for key in ("myfxbook_url", "fxblue_url"):
+        if key in payload and admin.get("role") != "super_admin":
+            raise HTTPException(403, "Super Admin access required")
     _deep_merge(settings["website"], payload)
     write_settings(settings)
     return {"status": "success", "website": settings["website"]}
@@ -206,6 +213,10 @@ def admin_health(request: Request, admin: dict = Depends(require_admin)):
 @router.get("/public-settings")
 def public_settings():
     settings = read_settings()
+    website = settings["website"]
+    for provider in ("myfxbook", "fxblue"):
+        if website["public_controls"].get("show_" + provider) is not True:
+            website.pop(provider + "_url", None)
     return {
         "website": settings["website"],
         "system": {
