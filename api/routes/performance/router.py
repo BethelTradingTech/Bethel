@@ -248,7 +248,9 @@ def public_performance_summary():
 
 @router.get("/annual-rollover-preview")
 def annual_rollover_preview(_admin=Depends(require_super_admin)):
-    return _rollover_summary(public=False)
+    result = _rollover_summary(public=False)
+    result["third_party_records"] = {"myfxbook": "https://www.myfxbook.com/members/Kunkuni/betheltradingtech/12094181", "fxblue": "https://www.fxblue.com/users/Kunkuni"}
+    return result
 
 
 def _rollover_summary(public: bool):
@@ -266,7 +268,7 @@ def _rollover_summary(public: bool):
     monthly = _finalized_monthly_returns(profile.get("monthly_returns", []))
     enabled = read_settings()["website"]["public_controls"].get("show_annual_rollover") is True
     if public and not enabled:
-        monthly = [row for row in monthly if not row["period"].endswith("-12")]
+        monthly = [row for row in monthly if row["period"] < "2026-12"] + [row for row in monthly if row["period"] >= "2026-12" and not row["period"].endswith("-12")]
     yearly = _yearly_returns_from_monthly(monthly, profile.get("performance_start") if profile.get("funding_restart_count") else None)
     return {
         "annual_rollover_enabled": enabled,
